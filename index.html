@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Attendance Tracker</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #2d3748;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+
+    #video, #preview, #activePhoto {
+      width: 100%;
+      border-radius: 12px;
+      background: #000;
+      display: block;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+    }
+
+    #video {
+      margin-bottom: 12px;
+    }
+
+    #preview, #activePhoto {
+      margin-bottom: 12px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="text"]::placeholder {
+      color: var(--muted);
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #dc2626;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
+
+    .btn-secondary:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .btn-location {
+      background: #0ea5e9;
+      color: white;
+      margin-bottom: 10px;
+    }
+
+    .btn-location:hover:not(:disabled) {
+      background: #0284c7;
+    }
+
+    .btn-location.ready {
+      background: var(--success);
+    }
+
+    .status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .status.ok {
+      color: var(--success);
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .timer {
+      font-size: 2.5rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      letter-spacing: 0.05em;
+      margin: 12px 0;
+      color: var(--success);
+    }
+
+    .meta {
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .meta strong {
+      color: var(--text);
+    }
+
+    #active-section {
+      display: none;
+    }
+
+    #historyList {
+      list-style: none;
+    }
+
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .history-item .store {
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .history-item .details {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .history-item .duration {
+      color: var(--success);
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 0;
+      font-size: 0.9rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Attendance Tracker</h1>
+    <p class="subtitle">Selfie check-in · Location · Timer · History</p>
+
+    <!-- CHECK-IN -->
+    <div class="card" id="checkin-section">
+      <h2>Check In</h2>
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas" class="hidden"></canvas>
+      <img id="preview" class="hidden" alt="Captured selfie">
+
+      <button class="btn-location" id="locationBtn">Enable Location Permission</button>
+
+      <input type="text" id="storeName" placeholder="Store / location name" autocomplete="off">
+
+      <button class="btn-primary" id="startBtn" disabled>Capture Selfie & Start</button>
+      <p class="status" id="status">Allow camera, then tap “Enable Location Permission”</p>
+    </div>
+
+    <!-- ACTIVE VISIT -->
+    <div class="card" id="active-section">
+      <h2>Active Visit</h2>
+      <img id="activePhoto" alt="Check-in selfie">
+      <p class="meta">Store: <strong id="activeStore">—</strong></p>
+      <p class="meta">Location: <strong id="activeLoc">—</strong></p>
+      <p class="meta">Started: <strong id="activeStart">—</strong></p>
+      <div class="timer" id="timer">00:00:00</div>
+      <button class="btn-danger" id="stopBtn">Stop / Check Out</button>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="card">
+      <h2>Visit History</h2>
+      <ul id="historyList">
+        <li class="empty">No visits yet</li>
+      </ul>
+      <button class="btn-secondary" id="clearHistory">Clear History</button>
+    </div>
+  </div>
+
+  <script>
+    // ---------- State ----------
+    let stream = null;
+    let watchId = null;
+    let currentLat = null;
+    let currentLng = null;
+    let startTimestamp = null;
+    let timerInterval = null;
+    let currentPhotoDataUrl = null;
+    let locationReady = false;
+
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const preview = document.getElementById('preview');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const locationBtn = document.getElementById('locationBtn');
+    const storeNameInput = document.getElementById('storeName');
+    const statusEl = document.getElementById('status');
+    const checkinSection = document.getElementById('checkin-section');
+    const activeSection = document.getElementById('active-section');
+    const activePhoto = document.getElementById('activePhoto');
+    const activeStore = document.getElementById('activeStore');
+    const activeLoc = document.getElementById('activeLoc');
+    const activeStart = document.getElementById('activeStart');
+    const timerEl = document.getElementById('timer');
+    const historyList = document.getElementById('historyList');
+    const clearHistoryBtn = document.getElementById('clearHistory');
+
+    // ---------- Helpers ----------
+    function setStatus(msg, type = '') {
+      statusEl.textContent = msg;
+      statusEl.className = 'status' + (type ? ' ' + type : '');
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function formatDateTime(ts) {
+      return new Date(ts).toLocaleString(undefined, {
+        year: 'numeric', month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    function coordsText(lat, lng) {
+      if (lat == null || lng == null) return 'Unknown';
+      return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    }
+
+    // ---------- Camera ----------
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        setStatus('Camera ready. Tap “Enable Location Permission”');
+      } catch (err) {
+        console.error(err);
+        setStatus('Camera access denied or unavailable. Allow camera permission.', 'error');
+      }
+    }
+
+    // ---------- Location ----------
+    function startLocation() {
+      if (!navigator.geolocation) {
+        setStatus('Geolocation not supported by this browser.', 'error');
+        return;
+      }
+
+      // Stop previous watch if any
+      if (watchId != null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+
+      locationBtn.disabled = true;
+      locationBtn.textContent = 'Getting location…';
+      setStatus('Requesting location permission…');
+
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          currentLat = pos.coords.latitude;
+          currentLng = pos.coords.longitude;
+          locationReady = true;
+          setStatus(`Location ready · ${coordsText(currentLat, currentLng)}`, 'ok');
+          startBtn.disabled = false;
+          locationBtn.textContent = 'Location Enabled ✓';
+          locationBtn.classList.add('ready');
+          locationBtn.disabled = false;
+        },
+        (err) => {
+          console.error(err);
+          locationReady = false;
+          startBtn.disabled = true;
+          locationBtn.disabled = false;
+          locationBtn.textContent = 'Enable Location Permission';
+          locationBtn.classList.remove('ready');
+
+          if (err.code === 1) {
+            setStatus('Location permission denied. Please allow it in browser settings and try again.', 'error');
+          } else if (err.code === 2) {
+            setStatus('Location unavailable. Check GPS / network.', 'error');
+          } else {
+            setStatus('Location request timed out. Try again.', 'error');
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+      );
+    }
+
+    // ---------- Capture selfie with stamp ----------
+    function captureSelfie() {
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      if (!w || !h) return null;
+
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // Mirror the selfie so it looks natural
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); // reset
+
+      // Overlay bar
+      const barH = Math.max(36, Math.floor(h * 0.12));
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(0, h - barH, w, barH);
+
+      // Text
+      const now = new Date();
+      const timeStr = now.toLocaleString();
+      const locStr = coordsText(currentLat, currentLng);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${Math.max(14, Math.floor(w * 0.035))}px sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(timeStr, 12, h - barH + Math.floor(barH * 0.42));
+      ctx.font = `${Math.max(12, Math.floor(w * 0.03))}px sans-serif`;
+      ctx.fillText(locStr, 12, h - barH + Math.floor(barH * 0.78));
+
+      return canvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    // ---------- Timer ----------
+    function startTimer() {
+      startTimestamp = Date.now();
+      timerEl.textContent = '00:00:00';
+      timerInterval = setInterval(() => {
+        const elapsed = Date.now() - startTimestamp;
+        timerEl.textContent = formatDuration(elapsed);
+      }, 250);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      return startTimestamp ? Date.now() - startTimestamp : 0;
+    }
+
+    // ---------- History (localStorage) ----------
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem('attendanceHistory') || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(arr) {
+      localStorage.setItem('attendanceHistory', JSON.stringify(arr));
+    }
+
+    function renderHistory() {
+      const history = loadHistory();
+      historyList.innerHTML = '';
+
+      if (history.length === 0) {
+        historyList.innerHTML = '<li class="empty">No visits yet</li>';
+        return;
+      }
+
+      // newest first
+      history.slice().reverse().forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        li.innerHTML = `
+          <div class="store">${escapeHtml(item.storeName)}</div>
+          <div class="details">${formatDateTime(item.startTime)} → ${formatDateTime(item.endTime)}</div>
+          <div class="details">📍 ${coordsText(item.lat, item.lng)}</div>
+          <div class="duration">⏱ ${formatDuration(item.durationMs)}</div>
+        `;
+        historyList.appendChild(li);
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // ---------- Actions ----------
+    locationBtn.addEventListener('click', () => {
+      startLocation();
+    });
+
+    startBtn.addEventListener('click', () => {
+      const name = storeNameInput.value.trim();
+      if (!name) {
+        setStatus('Please enter a store / location name.', 'error');
+        storeNameInput.focus();
+        return;
+      }
+      if (!locationReady || currentLat == null || currentLng == null) {
+        setStatus('Location not ready. Tap “Enable Location Permission” first.', 'error');
+        return;
+      }
+
+      const photo = captureSelfie();
+      if (!photo) {
+        setStatus('Could not capture photo. Is the camera ready?', 'error');
+        return;
+      }
+
+      currentPhotoDataUrl = photo;
+      activePhoto.src = photo;
+      activeStore.textContent = name;
+      activeLoc.textContent = coordsText(currentLat, currentLng);
+      activeStart.textContent = formatDateTime(Date.now());
+
+      checkinSection.classList.add('hidden');
+      activeSection.style.display = 'block';
+
+      startTimer();
+    });
+
+    stopBtn.addEventListener('click', () => {
+      const durationMs = stopTimer();
+      const name = activeStore.textContent;
+      const endTime = Date.now();
+
+      const entry = {
+        id: endTime,
+        storeName: name,
+        lat: currentLat,
+        lng: currentLng,
+        startTime: startTimestamp,
+        endTime: endTime,
+        durationMs: durationMs
+      };
+
+      const history = loadHistory();
+      history.push(entry);
+      saveHistory(history);
+      renderHistory();
+
+      // reset UI
+      activeSection.style.display = 'none';
+      checkinSection.classList.remove('hidden');
+      storeNameInput.value = '';
+      currentPhotoDataUrl = null;
+      startTimestamp = null;
+      setStatus(`Location ready · ${coordsText(currentLat, currentLng)}`, 'ok');
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+      if (confirm('Clear all visit history?')) {
+        saveHistory([]);
+        renderHistory();
+      }
+    });
+
+    // ---------- Init ----------
+    async function init() {
+      renderHistory();
+      await startCamera();
+      // Location is now started only when user taps the button
+    }
+
+    init();
+
+    // Clean up on page unload
+    window.addEventListener('beforeunload', () => {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      if (watchId != null) navigator.geolocation.clearWatch(watchId);
+      if (timerInterval) clearInterval(timerInterval);
+    });
+  </script>
+</body>
+</html>
